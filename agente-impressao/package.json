@@ -1,0 +1,15 @@
+{
+  "name": "ttburger-agente-impressao",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Agente que imprime as etiquetas da fila na Bematech MP-4200 HS (rede, porta 9100)",
+  "scripts": {
+    "start": "node --env-file=.env agente.mjs",
+    "teste": "node --env-file=.env agente.mjs --teste"
+  },
+  "engines": { "node": ">=20.6" },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  }
+}
