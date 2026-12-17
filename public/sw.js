@@ -1,5 +1,5 @@
 // Service worker: cache do app (abre offline) + notificações push
-const CACHE = 'validade-v1'
+const CACHE = 'validade-v2'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon-192.png'])))

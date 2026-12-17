@@ -127,7 +127,7 @@ class SupabaseApi implements Api {
   }
   onChange(cb: () => void) {
     const ch = this.sb
-      .channel('mudancas')
+      .channel('mudancas-' + Math.random().toString(36).slice(2))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'items' }, cb)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, cb)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'print_jobs' }, cb)
