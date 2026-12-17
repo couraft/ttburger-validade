@@ -29,19 +29,15 @@ Celular / tablet / PC ──► Supabase (fila de impressão) ──► Agente n
 5. **O primeiro usuário que criar conta vira administrador.** Crie a sua conta primeiro pelo app. Depois que a equipe estiver cadastrada, você pode desligar *Allow new users to sign up* e passar a criar contas em **Authentication > Users > Add user**.
 
 ### 2. Notificações push
-1. Gere as chaves VAPID no seu computador: `npx web-push generate-vapid-keys`
-2. Instale a CLI do Supabase e publique a função:
-   ```
-   npx supabase login
-   npx supabase link --project-ref SEU-PROJETO
-   npx supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:seu@email.com
-   npx supabase functions deploy notify-expiring --no-verify-jwt
-   ```
-3. Em **Database > Extensions**, habilite `pg_cron` e `pg_net`; depois rode [`supabase/cron.sql`](supabase/cron.sql) (troque o projeto e a chave).
+1. Em **Edge Functions > Deploy a new function > Via editor**, crie a função `notify-expiring` com o conteúdo de [`supabase/functions/notify-expiring/index.ts`](supabase/functions/notify-expiring/index.ts).
+2. Nas configurações da função, **desligue "Verify JWT"** (o agendador chama sem chave; a função só lê e avisa).
+3. Rode [`supabase/cron.sql`](supabase/cron.sql) no SQL Editor (troque o id do projeto).
+
+As chaves VAPID são geradas automaticamente pela função na primeira execução e guardadas na tabela `vapid_keys` (só o servidor lê). O app busca a chave pública em `.../functions/v1/notify-expiring?vapid=1`.
 
 ### 3. Publicar o app (Vercel ou Netlify) — grátis
 1. Importe este repositório em https://vercel.com/new (framework: Vite).
-2. Cadastre as variáveis de ambiente de [`.env.example`](.env.example): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_VAPID_PUBLIC_KEY`.
+2. Não precisa de variáveis: o endereço e a chave pública do Supabase estão em [`src/config.ts`](src/config.ts). (Para outro projeto, troque ali ou use as variáveis de [`.env.example`](.env.example). Para o modo demonstração, `VITE_DEMO=1`.)
 3. Deploy. O endereço gerado (ex.: `ttburger-validade.vercel.app`) é o que os funcionários abrem.
 
 ### 4. Impressora e agente de impressão (PC da loja)

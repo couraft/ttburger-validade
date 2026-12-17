@@ -1,17 +1,12 @@
--- Agenda a verificação de validade a cada 15 minutos.
--- Antes: Database > Extensions > habilite "pg_cron" e "pg_net".
--- Troque SEU-PROJETO e SUA_ANON_KEY pelos valores em Project Settings > API.
-select cron.schedule(
-  'notificar-validade',
-  '*/15 * * * *',
-  $$
+-- Agenda a verificação de validade a cada 15 minutos e a limpeza da fila de impressão.
+-- A função notify-expiring roda com "Verify JWT" DESLIGADO (não precisa de chave).
+-- Troque SEU-PROJETO pelo id do projeto.
+select cron.unschedule(jobid) from cron.job where jobname in ('notificar-validade','limpar-impressoes');
+select cron.schedule('notificar-validade', '*/15 * * * *', $$
   select net.http_post(
     url := 'https://SEU-PROJETO.supabase.co/functions/v1/notify-expiring',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'Authorization', 'Bearer SUA_ANON_KEY'
-    ),
+    headers := '{"Content-Type": "application/json"}'::jsonb,
     body := '{}'::jsonb
   );
-  $$
-);
+$$);
+select cron.schedule('limpar-impressoes', '0 4 * * *', 'select public.cleanup_print_jobs()');

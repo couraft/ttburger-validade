@@ -11,8 +11,14 @@ export interface PrintJob {
   printed_at: string | null
 }
 
-const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+import { SUPABASE } from './config'
+
+// Variáveis de ambiente têm prioridade; senão usa o projeto definido em config.ts.
+// VITE_DEMO=1 força o modo demonstração.
+const FORCE_DEMO = import.meta.env.VITE_DEMO === '1'
+const URL = FORCE_DEMO ? undefined : (import.meta.env.VITE_SUPABASE_URL as string | undefined) || SUPABASE.url || undefined
+const KEY = FORCE_DEMO ? undefined : (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || SUPABASE.publishableKey || undefined
+export const SUPABASE_URL = URL ?? ''
 export const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined
 
 export const DEMO = !URL || !KEY

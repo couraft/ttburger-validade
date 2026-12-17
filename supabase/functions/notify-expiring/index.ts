@@ -8,11 +8,22 @@ const supabase = createClient(
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
 );
 
-webpush.setVapidDetails(
-  Deno.env.get("VAPID_SUBJECT") ?? "mailto:admin@example.com",
-  Deno.env.get("VAPID_PUBLIC_KEY")!,
-  Deno.env.get("VAPID_PRIVATE_KEY")!,
-);
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+/** Chaves VAPID: usa as variáveis de ambiente se existirem; senão gera uma vez e guarda no banco. */
+async function vapidKeys(): Promise<{ publicKey: string; privateKey: string }> {
+  const envPub = Deno.env.get("VAPID_PUBLIC_KEY"), envPriv = Deno.env.get("VAPID_PRIVATE_KEY");
+  if (envPub && envPriv) return { publicKey: envPub, privateKey: envPriv };
+  const { data } = await supabase.from("vapid_keys").select("public_key, private_key").eq("id", 1).maybeSingle();
+  if (data) return { publicKey: data.public_key, privateKey: data.private_key };
+  const k = webpush.generateVAPIDKeys();
+  await supabase.from("vapid_keys").upsert({ id: 1, public_key: k.publicKey, private_key: k.privateKey }, { onConflict: "id", ignoreDuplicates: true });
+  const { data: again } = await supabase.from("vapid_keys").select("public_key, private_key").eq("id", 1).single();
+  return { publicKey: again!.public_key, privateKey: again!.private_key };
+}
 
 type Item = {
   id: string; code: string; product_name: string; expires_at: string;
@@ -25,7 +36,14 @@ const fmt = (iso: string) =>
     day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
   });
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const keys = await vapidKeys();
+  // GET ?vapid=1 -> devolve a chave pública para o app assinar as notificações
+  if (new URL(req.url).searchParams.has("vapid")) {
+    return Response.json({ publicKey: keys.publicKey }, { headers: cors });
+  }
+  webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") ?? "mailto:validade@ttburger.app", keys.publicKey, keys.privateKey);
   const now = new Date();
   const { data: items, error } = await supabase
     .from("items")

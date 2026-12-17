@@ -180,3 +180,19 @@ exception when duplicate_object then null; end $$;
 create or replace function public.cleanup_print_jobs() returns void language sql as $$
   delete from public.print_jobs where created_at < now() - interval '7 days';
 $$;
+
+-- ---------------------------------------------------------------------
+-- Chaves VAPID das notificações push (geradas pela própria função na
+-- primeira execução; só o servidor lê)
+-- ---------------------------------------------------------------------
+create table if not exists public.vapid_keys (
+  id integer primary key default 1 check (id = 1),
+  public_key text not null,
+  private_key text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.vapid_keys enable row level security;
+revoke all on public.vapid_keys from anon, authenticated;
+
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
